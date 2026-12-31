@@ -1,20 +1,20 @@
-<!DOCTYPE html>
+<<!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>天官賜福・菩薺觀調色與數字油畫</title>
+  <title>天官賜福・菩薺觀畫像調色</title>
   <style>
     :root {
-      --bg-paper: #f7f1e3;
-      --ink: #2c241e;
-      --crimson: #a62626;
-      --crimson-dark: #7d1919;
-      --gold: #c69c52;
-      --jade: #3c6e5c;
-      --panel: #fffaf0;
-      --border: #d9cbb3;
-      --shadow: 0 10px 30px rgba(44, 36, 30, 0.14);
+      --bg-paper: #f6efe2;
+      --bg-card: #fffaf0;
+      --ink: #2b2118;
+      --crimson: #8f1d21;
+      --crimson-dark: #681317;
+      --gold: #c69a4a;
+      --gold-light: #e7c980;
+      --jade: #3c6e62;
+      --shadow: 0 12px 32px rgba(43, 33, 24, 0.16);
     }
 
     * {
@@ -24,30 +24,1038 @@
 
     body {
       margin: 0;
-      font-family: "Noto Serif TC", "PingFang TC", "Microsoft JhengHei", serif;
+      min-height: 100vh;
+      font-family: "Noto Serif TC", "Microsoft JhengHei", "PingFang TC", serif;
       background:
-        radial-gradient(circle at 15% 15%, rgba(166, 38, 38, 0.08), transparent 40%),
-        radial-gradient(circle at 85% 80%, rgba(198, 156, 82, 0.14), transparent 45%),
+        radial-gradient(circle at top left, rgba(143, 29, 33, 0.08), transparent 40%),
+        radial-gradient(circle at bottom right, rgba(198, 154, 74, 0.14), transparent 45%),
         var(--bg-paper);
       color: var(--ink);
-      min-height: 100vh;
       display: flex;
-      flex-direction: column;
+      justify-content: center;
       align-items: center;
-      padding: 18px;
+      padding: 16px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 1080px;
+      background: var(--bg-card);
+      border: 2px solid var(--gold);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      position: relative;
     }
 
     header {
-      width: 100%;
-      max-width: 1120px;
+      background: linear-gradient(90deg, var(--crimson-dark), var(--crimson), var(--crimson-dark));
+      color: #fff6e5;
+      padding: 14px 24px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      flex-wrap: wrap;
-      gap: 12px;
-      margin-bottom: 16px;
-      padding: 14px 22px;
-      background: linear-gradient(135deg, #fffdf8, #f4ead5);
+      border-bottom: 2px solid var(--gold);
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      letter-spacing: 2px;
+    }
+
+    .phase-badge {
+      background: rgba(255, 246, 229, 0.16);
+      border: 1px solid var(--gold-light);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+    }
+
+    .screen {
+      display: none;
+      padding: 24px;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    /* ========== Phase 1: Dialogue ========== */
+    .stage {
+      position: relative;
+      height: 460px;
+      border-radius: 12px;
+      background:
+        linear-gradient(to top, rgba(43, 33, 24, 0.55) 0%, rgba(246, 239, 226, 0.1) 50%, rgba(198, 154, 74, 0.12) 100%),
+        #efe4d0;
+      border: 1px solid rgba(198, 154, 74, 0.6);
+      overflow: hidden;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      padding: 0 36px;
+    }
+
+    .char-wrap {
+      width: 44%;
+      height: 92%;
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      transition: transform 0.35s ease, filter 0.35s ease, opacity 0.35s ease;
+    }
+
+    .char-wrap img {
+      max-height: 100%;
+      max-width: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.28));
+    }
+
+    .char-wrap.dim {
+      filter: brightness(0.72);
+      transform: scale(0.96);
+    }
+
+    .char-wrap.active {
+      filter: brightness(1.03);
+      transform: scale(1.03);
+    }
+
+    .dialogue-box {
+      position: absolute;
+      left: 20px;
+      right: 20px;
+      bottom: 18px;
+      background: rgba(34, 24, 20, 0.9);
+      color: #fff6e5;
       border: 2px solid var(--gold);
-      border-radius: 14px;
-      box-shadow: var(--shadow);
+      border-radius: 12px;
+      padding: 18px 22px;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .speaker-name {
+      display: inline-block;
+      background: var(--crimson);
+      color: #fff6e5;
+      padding: 3px 14px;
+      border-radius: 999px;
+      font-size: 0.95rem;
+      font-weight: bold;
+      margin-bottom: 8px;
+      border: 1px solid var(--gold-light);
+    }
+
+    .speaker-name.xielian {
+      background: #c9a76a;
+      color: #2b2118;
+    }
+
+    .dialogue-text {
+      font-size: 1.2rem;
+      line-height: 1.6;
+      min-height: 1.9em;
+    }
+
+    .dialogue-hint {
+      text-align: right;
+      font-size: 0.85rem;
+      color: var(--gold-light);
+      margin-top: 6px;
+    }
+
+    /* ========== Buttons ========== */
+    .btn {
+      background: var(--crimson);
+      color: #fff6e5;
+      border: 1px solid var(--gold-light);
+      padding: 9px 18px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-family: inherit;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--crimson-dark);
+      transform: translateY(-1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background: #5b4938;
+    }
+
+    .btn-gold {
+      background: var(--gold);
+      color: #2b2118;
+      font-weight: bold;
+      border-color: #8b6a2c;
+    }
+
+    .btn-gold:hover:not(:disabled) {
+      background: #d8af62;
+    }
+
+    /* ========== Phase 2: Color Mixing ========== */
+    .mix-layout {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .panel {
+      background: #fbf4e6;
+      border: 1px solid rgba(198, 154, 74, 0.7);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .panel h2 {
+      margin: 0 0 12px;
+      font-size: 1.1rem;
+      color: var(--crimson);
+      border-bottom: 1px dashed rgba(198, 154, 74, 0.8);
+      padding-bottom: 6px;
+    }
+
+    .target-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(74px, 1fr));
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .target-chip {
+      border: 2px solid #d5c2a0;
+      border-radius: 10px;
+      padding: 6px;
+      text-align: center;
+      background: #fff;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .target-chip.selected {
+      border-color: var(--crimson);
+      transform: scale(1.04);
+      box-shadow: 0 0 0 2px rgba(143, 29, 33, 0.18);
+    }
+
+    .target-chip.done {
+      border-color: var(--jade);
+      background: #edf7f3;
+    }
+
+    .chip-swatch {
+      height: 28px;
+      border-radius: 6px;
+      border: 1px solid rgba(0, 0, 0, 0.15);
+      margin-bottom: 4px;
+    }
+
+    .chip-label {
+      font-size: 0.78rem;
+      font-weight: bold;
+    }
+
+    .compare-row {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .swatch-box {
+      flex: 1;
+      text-align: center;
+    }
+
+    .swatch-big {
+      height: 68px;
+      border-radius: 10px;
+      border: 2px solid rgba(43, 33, 24, 0.25);
+      margin-bottom: 6px;
+      transition: background 0.2s ease;
+    }
+
+    .accuracy-bar-wrap {
+      background: #e5d6bd;
+      border-radius: 999px;
+      height: 16px;
+      overflow: hidden;
+      margin: 8px 0 4px;
+    }
+
+    .accuracy-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #b85b3a, var(--gold), var(--jade));
+      transition: width 0.2s ease;
+    }
+
+    .palette-9 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .pigment-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border: 2px solid #d5c2a0;
+      border-radius: 10px;
+      background: #fff;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 0.9rem;
+      transition: border-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .pigment-btn:hover {
+      border-color: var(--gold);
+      transform: translateY(-1px);
+    }
+
+    .pigment-dot {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 1px solid rgba(0, 0, 0, 0.2);
+      flex-shrink: 0;
+    }
+
+    .bowl-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    #mixCanvas {
+      border-radius: 50%;
+      border: 6px solid #7a5838;
+      box-shadow: inset 0 6px 18px rgba(0, 0, 0, 0.25), 0 8px 18px rgba(0, 0, 0, 0.15);
+      background: #efe6d5;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    #mixCanvas:active {
+      cursor: grabbing;
+    }
+
+    .mix-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin-top: 12px;
+    }
+
+    .hint-text {
+      font-size: 0.86rem;
+      color: #6b5642;
+      margin-top: 8px;
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    /* ========== Phase 3: Paint by Numbers ========== */
+    .paint-layout {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .color-list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 6px;
+      max-height: 430px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .paint-color-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 2px solid #d5c2a0;
+      background: #fff;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 0.9rem;
+    }
+
+    .paint-color-btn.selected {
+      border-color: var(--crimson);
+      background: #fff2ef;
+      font-weight: bold;
+    }
+
+    .canvas-stage {
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: #efe4d0;
+      border: 2px solid var(--gold);
+      border-radius: 12px;
+      padding: 12px;
+      min-height: 440px;
+    }
+
+    #paintCanvas {
+      max-width: 100%;
+      max-height: 520px;
+      border-radius: 6px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+      cursor: crosshair;
+      touch-action: none;
+      background: #fff;
+    }
+
+    .paint-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 12px;
+    }
+
+    .ref-preview {
+      margin-top: 12px;
+      text-align: center;
+      display: none;
+    }
+
+    .ref-preview img {
+      max-width: 100%;
+      border-radius: 8px;
+      border: 1px solid var(--gold);
+    }
+
+    @media (max-width: 820px) {
+      .mix-layout, .paint-layout {
+        grid-template-columns: 1fr;
+      }
+      .stage {
+        height: 360px;
+        padding: 0 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>天官賜福・菩薺觀畫像</h1>
+      <div class="phase-badge" id="phaseBadge">第一幕：菩薺觀對話</div>
+    </header>
+
+    <!-- 第一幕：對話 -->
+    <section class="screen active" id="screenDialogue">
+      <div class="stage">
+        <div class="char-wrap" id="huaWrap">
+          <img src="IMG_6309.png" alt="花城" />
+        </div>
+        <div class="char-wrap" id="xieWrap">
+          <img src="IMG_6248.png" alt="謝憐" />
+        </div>
+
+        <div class="dialogue-box" id="dialogueBox">
+          <div class="speaker-name" id="speakerName">花城</div>
+          <div class="dialogue-text" id="dialogueText"></div>
+          <div class="dialogue-hint" id="dialogueHint">點擊對話框繼續 ▼</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 第二幕：調色遊戲 -->
+    <section class="screen" id="screenMix">
+      <div class="mix-layout">
+        <div class="panel">
+          <h2>13 種畫像顏料（進度：<span id="doneCount">0</span> / 13）</h2>
+          <div class="target-grid" id="targetGrid"></div>
+
+          <div class="compare-row">
+            <div class="swatch-box">
+              <div class="swatch-big" id="targetSwatch"></div>
+              <div id="targetName">目標色</div>
+            </div>
+            <div class="swatch-box">
+              <div class="swatch-big" id="currentSwatch"></div>
+              <div>目前調色</div>
+            </div>
+          </div>
+
+          <div>
+            相似度：<strong id="accuracyText">0%</strong>（需混入至少 2 種顏色並達 100%）
+          </div>
+          <div class="accuracy-bar-wrap">
+            <div class="accuracy-bar" id="accuracyBar"></div>
+          </div>
+
+          <h2 style="margin-top: 16px;">9 種基礎顏料（點擊加入調色碗）</h2>
+          <div class="palette-9" id="palette9"></div>
+        </div>
+
+        <div class="panel bowl-wrap">
+          <h2>調色碗（按住滑鼠拖移攪拌）</h2>
+          <canvas id="mixCanvas" width="300" height="300"></canvas>
+          <div class="hint-text" id="mixStatus">
+            已加入顔料：無<br />
+            提示：至少加入兩種基礎色，再用滑鼠在碗內畫圈攪拌至完全融合！
+          </div>
+          <div class="mix-controls">
+            <button class="btn btn-secondary" id="btnResetBowl">清空重調</button>
+            <button class="btn" id="btnHintMix">查看配方提示</button>
+            <button class="btn btn-gold" id="btnConfirmColor" disabled>確認收錄此色</button>
+          </div>
+          <div class="mix-controls" style="margin-top: 16px;">
+            <button class="btn btn-gold" id="btnGoPaint" disabled>前往數字油畫（需完成 13 色）</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 第三幕：數字油畫 -->
+    <section class="screen" id="screenPaint">
+      <div class="paint-layout">
+        <div class="panel">
+          <h2>已調好顏料（1 ~ 13）</h2>
+          <div class="color-list" id="paintColorList"></div>
+          <div style="margin-top: 12px;">
+            <label for="brushSize">畫筆粗細：<strong id="brushSizeVal">22</strong>px</label>
+            <input type="range" id="brushSize" min="8" max="60" value="22" style="width: 100%;" />
+          </div>
+          <div class="mix-controls" style="margin-top: 10px;">
+            <button class="btn btn-secondary" id="btnToggleRef">顯示 / 隱藏原圖</button>
+          </div>
+          <div class="ref-preview" id="refPreview">
+            <p style="font-size: 0.85rem; margin: 6px 0;">完成參考圖（IMG_6311.png）</p>
+            <img src="IMG_6311.png" alt="完成上色參考圖" />
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2>數字油畫（底圖：IMG_6310.png，塗抹顯現完整畫像）</h2>
+          <div class="canvas-stage">
+            <canvas id="paintCanvas"></canvas>
+          </div>
+          <div class="paint-toolbar">
+            <span id="paintStatus" style="font-size: 0.92rem; color: #5b4938;">
+              選擇左側 1~13 號顏料後，在畫布上按住滑鼠塗色吧！
+            </span>
+            <div style="display: flex; gap: 8px;">
+              <button class="btn btn-secondary" id="btnResetPaint">重新上色</button>
+              <button class="btn btn-gold" id="btnFinishPaint">一鍵完成畫像</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    /* ================= 第一幕：對話 ================= */
+    const dialogueLines = [
+      { speaker: "花城", side: "hua", text: "哥哥，你覺不覺得這道觀裡少了些什麼？" },
+      { speaker: "謝憐", side: "xie", text: "有嗎" },
+      { speaker: "花城", side: "hua", text: "沒有哥哥你的畫像啊" },
+      { speaker: "謝憐", side: "xie", text: "那我們現在來畫一幅？" },
+      { speaker: "花城", side: "hua", text: "可以，但我們所擁有的顏料色不夠" },
+      { speaker: "謝憐", side: "xie", text: "那我們來找人幫我們調吧！" }
+    ];
+
+    let dlgIndex = 0;
+    const speakerNameEl = document.getElementById("speakerName");
+    const dialogueTextEl = document.getElementById("dialogueText");
+    const dialogueHintEl = document.getElementById("dialogueHint");
+    const huaWrap = document.getElementById("huaWrap");
+    const xieWrap = document.getElementById("xieWrap");
+    const phaseBadge = document.getElementById("phaseBadge");
+
+    function renderDialogue() {
+      const line = dialogueLines[dlgIndex];
+      speakerNameEl.textContent = line.speaker;
+      speakerNameEl.className = "speaker-name" + (line.side === "xie" ? " xielian" : "");
+      dialogueTextEl.textContent = line.text;
+
+      if (line.side === "hua") {
+        huaWrap.classList.add("active");
+        huaWrap.classList.remove("dim");
+        xieWrap.classList.add("dim");
+        xieWrap.classList.remove("active");
+      } else {
+        xieWrap.classList.add("active");
+        xieWrap.classList.remove("dim");
+        huaWrap.classList.add("dim");
+        huaWrap.classList.remove("active");
+      }
+
+      dialogueHintEl.textContent =
+        dlgIndex < dialogueLines.length - 1 ? "點擊對話框繼續 ▼" : "點擊開始調色遊戲 ▶";
+    }
+
+    document.getElementById("dialogueBox").addEventListener("click", () => {
+      if (dlgIndex < dialogueLines.length - 1) {
+        dlgIndex++;
+        renderDialogue();
+      } else {
+        showScreen("screenMix", "第二幕：調色遊戲");
+      }
+    });
+
+    function showScreen(id, badgeText) {
+      document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
+      document.getElementById(id).classList.add("active");
+      phaseBadge.textContent = badgeText;
+      if (id === "screenPaint") {
+        initPaintCanvas();
+        renderPaintPalette();
+      }
+    }
+
+    renderDialogue();
+
+    /* ================= 第二幕：9色調出13色 ================= */
+    // 9種基礎顏料（包含紅、黃、藍三原色）
+    const basePigments = [
+      { id: "red", name: "紅（原色）", rgb: [215, 45, 45] },
+      { id: "yellow", name: "黃（原色）", rgb: [240, 200, 40] },
+      { id: "blue", name: "藍（原色）", rgb: [40, 95, 195] },
+      { id: "white", name: "白", rgb: [250, 248, 242] },
+      { id: "black", name: "黑", rgb: [35, 32, 30] },
+      { id: "orange", name: "橙", rgb: [235, 125, 35] },
+      { id: "green", name: "綠", rgb: [55, 145, 85] },
+      { id: "purple", name: "紫", rgb: [125, 65, 155] },
+      { id: "brown", name: "褐", rgb: [120, 75, 45] }
+    ];
+
+    function mixRecipeRGB(recipe) {
+      let r = 0, g = 0, b = 0, total = 0;
+      for (const [id, count] of Object.entries(recipe)) {
+        const p = basePigments.find((x) => x.id === id);
+        r += p.rgb[0] * count;
+        g += p.rgb[1] * count;
+        b += p.rgb[2] * count;
+        total += count;
+      }
+      return [Math.round(r / total), Math.round(g / total), Math.round(b / total)];
+    }
+
+    function rgbStr(rgb) {
+      return `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`;
+    }
+
+    // 13種目標顏色（每一種都必須至少混入兩種基礎色才會 100%）
+    const targetDefs = [
+      { num: 1, name: "白玉膚色", recipe: { white: 2, orange: 1 } },
+      { num: 2, name: "淺桃腮紅", recipe: { white: 2, red: 1 } },
+      { num: 3, name: "道袍月白", recipe: { white: 3, blue: 1 } },
+      { num: 4, name: "素絹米灰", recipe: { white: 2, brown: 1 } },
+      { num: 5, name: "墨髮玄青", recipe: { black: 2, blue: 1 } },
+      { num: 6, name: "烏木深褐", recipe: { black: 1, brown: 2 } },
+      { num: 7, name: "若邪硃紅", recipe: { red: 2, orange: 1 } },
+      { num: 8, name: "鎏金琥珀", recipe: { yellow: 2, orange: 1 } },
+      { num: 9, name: "青竹玉色", recipe: { green: 2, white: 1 } },
+      { num: 10, name: "黛綠陰影", recipe: { green: 2, black: 1 } },
+      { num: 11, name: "暮雲灰紫", recipe: { purple: 1, white: 2 } },
+      { num: 12, name: "絳紫衣紋", recipe: { purple: 2, red: 1 } },
+      { num: 13, name: "暖金高光", recipe: { yellow: 2, white: 1 } }
+    ].map((t) => ({ ...t, rgb: mixRecipeRGB(t.recipe), done: false }));
+
+    let selectedTargetIdx = 0;
+    let addedCounts = {};
+    let stirProgress = 0; // 0 ~ 1
+    let currentMixRGB = [239, 230, 213];
+    let isStirring = false;
+    let lastPos = null;
+    let swirlAngle = 0;
+
+    const targetGrid = document.getElementById("targetGrid");
+    const palette9 = document.getElementById("palette9");
+    const targetSwatch = document.getElementById("targetSwatch");
+    const currentSwatch = document.getElementById("currentSwatch");
+    const targetNameEl = document.getElementById("targetName");
+    const accuracyText = document.getElementById("accuracyText");
+    const accuracyBar = document.getElementById("accuracyBar");
+    const mixStatus = document.getElementById("mixStatus");
+    const btnConfirmColor = document.getElementById("btnConfirmColor");
+    const btnGoPaint = document.getElementById("btnGoPaint");
+    const doneCountEl = document.getElementById("doneCount");
+    const mixCanvas = document.getElementById("mixCanvas");
+    const mCtx = mixCanvas.getContext("2d");
+
+    function renderTargets() {
+      targetGrid.innerHTML = "";
+      targetDefs.forEach((t, idx) => {
+        const div = document.createElement("div");
+        div.className = "target-chip" + (idx === selectedTargetIdx ? " selected" : "") + (t.done ? " done" : "");
+        div.innerHTML = `
+          <div class="chip-swatch" style="background:${rgbStr(t.rgb)}"></div>
+          <div class="chip-label">${t.num}. ${t.done ? "✓" : t.name.slice(0, 2)}</div>
+        `;
+        div.addEventListener("click", () => {
+          selectedTargetIdx = idx;
+          resetBowl();
+          renderTargets();
+        });
+        targetGrid.appendChild(div);
+      });
+
+      const cur = targetDefs[selectedTargetIdx];
+      targetSwatch.style.background = rgbStr(cur.rgb);
+      targetNameEl.textContent = `目標 #cur.num：{cur.name}`;
+      const doneCount = targetDefs.filter((t) => t.done).length;
+      doneCountEl.textContent = doneCount;
+      btnGoPaint.disabled = doneCount < targetDefs.length;
+    }
+
+    function renderBasePalette() {
+      palette9.innerHTML = "";
+      basePigments.forEach((p) => {
+        const btn = document.createElement("button");
+        btn.className = "pigment-btn";
+        btn.innerHTML = `<span class="pigment-dot" style="background:rgbStr(p.rgb)"></span><span>{p.name}</span>`;
+        btn.addEventListener("click", () => {
+          addedCounts[p.id] = (addedCounts[p.id] || 0) + 1;
+          stirProgress = Math.max(0.15, stirProgress * 0.7);
+          updateMixState();
+          drawBowl();
+        });
+        palette9.appendChild(btn);
+      });
+    }
+
+    function getUniquePigmentCount() {
+      return Object.keys(addedCounts).length;
+    }
+
+    function updateMixState() {
+      const entries = Object.entries(addedCounts);
+      if (entries.length === 0) {
+        currentMixRGB = [239, 230, 213];
+        currentSwatch.style.background = rgbStr(currentMixRGB);
+        accuracyText.textContent = "0%";
+        accuracyBar.style.width = "0%";
+        btnConfirmColor.disabled = true;
+        mixStatus.innerHTML = "已加入顔料：無<br>提示：至少加入兩種基礎色，再用滑鼠在碗內畫圈攪拌！";
+        return;
+      }
+
+      currentMixRGB = mixRecipeRGB(addedCounts);
+      currentSwatch.style.background = rgbStr(currentMixRGB);
+
+      const target = targetDefs[selectedTargetIdx];
+      const dist = Math.hypot(
+        currentMixRGB[0] - target.rgb[0],
+        currentMixRGB[1] - target.rgb[1],
+        currentMixRGB[2] - target.rgb[2]
+      );
+      const maxDist = 441.67; // sqrt(255^2 * 3)
+      let colorScore = Math.max(0, 1 - dist / (maxDist * 0.45));
+      if (dist < 10) colorScore = 1;
+
+      const uniqueCount = getUniquePigmentCount();
+      let finalPct = Math.round(colorScore * (0.45 + 0.55 * stirProgress) * 100);
+      if (uniqueCount < 2) finalPct = Math.min(finalPct, 85); // 至少混入兩種顏色才能 100%
+
+      accuracyText.textContent = `${finalPct}%`;
+      accuracyBar.style.width = `${finalPct}%`;
+
+      const listText = entries
+        .map(([id, cnt]) => {
+          const p = basePigments.find((x) => x.id === id);
+          return `p.name×{cnt}`;
+        })
+        .join("、");
+
+      mixStatus.innerHTML = `已加入：listText<br>攪拌融合度：{Math.round(stirProgress * 100)}%`;
+
+      btnConfirmColor.disabled = !(uniqueCount >= 2 && finalPct === 100);
+    }
+
+    function drawBowl() {
+      const w = mixCanvas.width;
+      const h = mixCanvas.height;
+      const cx = w / 2;
+      const cy = h / 2;
+      mCtx.clearRect(0, 0, w, h);
+
+      // 碗底
+      mCtx.fillStyle = stirProgress > 0.85 ? rgbStr(currentMixRGB) : "#efe6d5";
+      mCtx.fillRect(0, 0, w, h);
+
+      const entries = Object.entries(addedCounts);
+      if (entries.length > 0) {
+        // 混合中的色塊漩渦
+        entries.forEach(([id, cnt], i) => {
+          const p = basePigments.find((x) => x.id === id);
+          const angle = swirlAngle + (i * Math.PI * 2) / entries.length;
+          const rDist = (1 - stirProgress) * 58;
+          const bx = cx + Math.cos(angle) * rDist;
+          const by = cy + Math.sin(angle) * rDist;
+          const rad = 52 + cnt * 8 + stirProgress * 45;
+
+          const grad = mCtx.createRadialGradient(bx, by, 6, bx, by, rad);
+          grad.addColorStop(0, `rgba(p.rgb[0],{p.rgb[1]},p.rgb[2],{1 - stirProgress * 0.65})`);
+          grad.addColorStop(1, `rgba(currentMixRGB[0],{currentMixRGB[1]},currentMixRGB[2],{stirProgress})`);
+          mCtx.fillStyle = grad;
+          mCtx.beginPath();
+          mCtx.arc(bx, by, rad, 0, Math.PI * 2);
+          mCtx.fill();
+        });
+
+        // 覆蓋一層均勻混合色
+        mCtx.fillStyle = `rgba(currentMixRGB[0],{currentMixRGB[1]},currentMixRGB[2],{stirProgress})`;
+        mCtx.beginPath();
+        mCtx.arc(cx, cy, w / 2, 0, Math.PI * 2);
+        mCtx.fill();
+
+        // 攪拌波紋線
+        if (isStirring) {
+          mCtx.strokeStyle = "rgba(255,255,255,0.45)";
+          mCtx.lineWidth = 3;
+          mCtx.beginPath();
+          mCtx.arc(cx, cy, 70, swirlAngle, swirlAngle + Math.PI * 0.9);
+          mCtx.stroke();
+        }
+      }
+    }
+
+    function getPointerPos(canvas, e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return {
+        x: (clientX - rect.left) * (canvas.width / rect.width),
+        y: (clientY - rect.top) * (canvas.height / rect.height)
+      };
+    }
+
+    function startStir(e) {
+      if (getUniquePigmentCount() === 0) return;
+      isStirring = true;
+      lastPos = getPointerPos(mixCanvas, e);
+    }
+
+    function moveStir(e) {
+      if (!isStirring) return;
+      e.preventDefault();
+      const pos = getPointerPos(mixCanvas, e);
+      if (lastPos) {
+        const dist = Math.hypot(pos.x - lastPos.x, pos.y - lastPos.y);
+        swirlAngle += dist * 0.04;
+        stirProgress = Math.min(1, stirProgress + dist * 0.0028);
+        updateMixState();
+        drawBowl();
+      }
+      lastPos = pos;
+    }
+
+    function endStir() {
+      isStirring = false;
+      lastPos = null;
+      drawBowl();
+    }
+
+    mixCanvas.addEventListener("mousedown", startStir);
+    mixCanvas.addEventListener("mousemove", moveStir);
+    window.addEventListener("mouseup", endStir);
+    mixCanvas.addEventListener("touchstart", startStir, { passive: false });
+    mixCanvas.addEventListener("touchmove", moveStir, { passive: false });
+    window.addEventListener("touchend", endStir);
+
+    function resetBowl() {
+      addedCounts = {};
+      stirProgress = 0;
+      swirlAngle = 0;
+      updateMixState();
+      drawBowl();
+    }
+
+    document.getElementById("btnResetBowl").addEventListener("click", resetBowl);
+
+    document.getElementById("btnHintMix").addEventListener("click", () => {
+      const cur = targetDefs[selectedTargetIdx];
+      const text = Object.entries(cur.recipe)
+        .map(([id, cnt]) => {
+          const p = basePigments.find((x) => x.id === id);
+          return `${p.name} × ${cnt}`;
+        })
+        .join(" + ");
+      alert(`【#${cur.num} ${cur.name}】配方提示：\n${text}\n\n加入後按住滑鼠在調色碗中攪拌至 100%！`);
+    });
+
+    btnConfirmColor.addEventListener("click", () => {
+      targetDefs[selectedTargetIdx].done = true;
+      const nextIdx = targetDefs.findIndex((t) => !t.done);
+      if (nextIdx !== -1) selectedTargetIdx = nextIdx;
+      resetBowl();
+      renderTargets();
+    });
+
+    btnGoPaint.addEventListener("click", () => {
+      showScreen("screenPaint", "第三幕：數字油畫");
+    });
+
+    renderTargets();
+    renderBasePalette();
+    updateMixState();
+    drawBowl();
+
+    /* ================= 第三幕：數字油畫 ================= */
+    const paintCanvas = document.getElementById("paintCanvas");
+    const pCtx = paintCanvas.getContext("2d");
+    const paintColorList = document.getElementById("paintColorList");
+    const brushSizeInput = document.getElementById("brushSize");
+    const brushSizeVal = document.getElementById("brushSizeVal");
+    const paintStatus = document.getElementById("paintStatus");
+    const refPreview = document.getElementById("refPreview");
+
+    let selectedPaintColor = 0;
+    let isPainting = false;
+    let imgOutline = new Image();
+    let imgColored = new Image();
+    let maskCanvas = document.createElement("canvas");
+    let maskCtx = maskCanvas.getContext("2d");
+    let paintReady = false;
+
+    function renderPaintPalette() {
+      paintColorList.innerHTML = "";
+      targetDefs.forEach((t, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "paint-color-btn" + (idx === selectedPaintColor ? " selected" : "");
+        btn.innerHTML = `
+          <span class="pigment-dot" style="background:${rgbStr(t.rgb)}"></span>
+          <span>#${t.num} ${t.name}</span>
+        `;
+        btn.addEventListener("click", () => {
+          selectedPaintColor = idx;
+          renderPaintPalette();
+        });
+        paintColorList.appendChild(btn);
+      });
+    }
+
+    function initPaintCanvas() {
+      if (paintReady) return;
+      let loaded = 0;
+      const onLoad = () => {
+        loaded++;
+        if (loaded === 2) {
+          const w = imgOutline.naturalWidth || 640;
+          const h = imgOutline.naturalHeight || 800;
+          paintCanvas.width = w;
+          paintCanvas.height = h;
+          maskCanvas.width = w;
+          maskCanvas.height = h;
+          maskCtx.clearRect(0, 0, w, h);
+          paintReady = true;
+          renderPaintComposite();
+        }
+      };
+      imgOutline.onload = onLoad;
+      imgColored.onload = onLoad;
+      imgOutline.src = "IMG_6310.png";
+      imgColored.src = "IMG_6311.png";
+    }
+
+    function renderPaintComposite() {
+      if (!paintReady) return;
+      const w = paintCanvas.width;
+      const h = paintCanvas.height;
+      pCtx.clearRect(0, 0, w, h);
+      pCtx.drawImage(imgOutline, 0, 0, w, h);
+
+      // 使用遮罩將 IMG_6311.png 的筆觸區域顯現到線稿上方
+      const temp = document.createElement("canvas");
+      temp.width = w;
+      temp.height = h;
+      const tCtx = temp.getContext("2d");
+      tCtx.drawImage(maskCanvas, 0, 0);
+      tCtx.globalCompositeOperation = "source-in";
+      tCtx.drawImage(imgColored, 0, 0, w, h);
+      pCtx.drawImage(temp, 0, 0);
+    }
+
+    function paintAt(e) {
+      if (!paintReady) return;
+      const pos = getPointerPos(paintCanvas, e);
+      const r = Number(brushSizeInput.value);
+      maskCtx.fillStyle = "#000";
+      maskCtx.beginPath();
+      maskCtx.arc(pos.x, pos.y, r, 0, Math.PI * 2);
+      maskCtx.fill();
+      renderPaintComposite();
+    }
+
+    paintCanvas.addEventListener("mousedown", (e) => {
+      isPainting = true;
+      paintAt(e);
+    });
+    paintCanvas.addEventListener("mousemove", (e) => {
+      if (!isPainting) return;
+      e.preventDefault();
+      paintAt(e);
+    });
+    window.addEventListener("mouseup", () => {
+      isPainting = false;
+    });
+    paintCanvas.addEventListener("touchstart", (e) => {
+      isPainting = true;
+      paintAt(e);
+    }, { passive: false });
+    paintCanvas.addEventListener("touchmove", (e) => {
+      if (!isPainting) return;
+      e.preventDefault();
+      paintAt(e);
+    }, { passive: false });
+    window.addEventListener("touchend", () => {
+      isPainting = false;
+    });
+
+    brushSizeInput.addEventListener("input", () => {
+      brushSizeVal.textContent = brushSizeInput.value;
+    });
+
+    document.getElementById("btnToggleRef").addEventListener("click", () => {
+      refPreview.style.display = refPreview.style.display === "block" ? "none" : "block";
+    });
+
+    document.getElementById("btnResetPaint").addEventListener("click", () => {
+      if (!paintReady) return;
+      maskCtx.clearRect(0, 0, maskCanvas.width, maskCanvas.height);
+      renderPaintComposite();
+      paintStatus.textContent = "已清空畫布，請重新上色。";
+    });
+
+    document.getElementById("btnFinishPaint").addEventListener("click", () => {
+      if (!paintReady) return;
+      maskCtx.fillStyle = "#000";
+      maskCtx.fillRect(0, 0, maskCanvas.width, maskCanvas.height);
+      renderPaintComposite();
+      paintStatus.textContent = "畫像完成！花城非常滿意。";
+    });
+  </script>
+</body>
+</html>
+
