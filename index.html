@@ -439,7 +439,7 @@
       min-height: 22px;
     }
 
-    /* ================= 階段三：數字油畫 ================= */
+    /* ================= 階段三：揭開紗布畫像 ================= */
     .paint-layout {
       display: grid;
       grid-template-columns: 1fr 270px;
@@ -455,7 +455,7 @@
 
     .canvas-stage {
       position: relative;
-      background: #fff;
+      background: #f6efe2;
       border: 2px solid var(--border);
       border-radius: 12px;
       overflow: hidden;
@@ -466,12 +466,34 @@
       box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.08);
     }
 
-    #paintCanvas {
+    .gauze-wrapper {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       max-width: 100%;
       max-height: 540px;
-      cursor: crosshair;
+    }
+
+    #coloredArtImg {
+      max-width: 100%;
+      max-height: 540px;
+      object-fit: contain;
+      display: block;
+    }
+
+    #gauzeCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
       touch-action: none;
       display: block;
+    }
+
+    #gauzeCanvas:active {
+      cursor: grabbing;
     }
 
     .ref-overlay {
@@ -498,7 +520,7 @@
       display: grid;
       grid-template-columns: repeat(2, 1fr);
       gap: 8px;
-      max-height: 360px;
+      max-height: 330px;
       overflow-y: auto;
       padding-right: 4px;
     }
@@ -508,16 +530,11 @@
       align-items: center;
       gap: 8px;
       padding: 6px 8px;
-      border: 2px solid var(--border);
+      border: 1.5px solid var(--border);
       border-radius: 8px;
       background: #faf4e8;
-      cursor: pointer;
       font-size: 0.85rem;
-    }
-
-    .paint-swatch.active {
-      border-color: var(--accent-red);
-      background: #fff3eb;
+      pointer-events: none;
     }
 
     .paint-swatch .dot {
@@ -540,6 +557,12 @@
       flex-direction: column;
       gap: 6px;
       font-size: 0.9rem;
+    }
+
+    .reveal-progress-text {
+      font-size: 0.88rem;
+      color: var(--ink-light);
+      text-align: center;
     }
 
     .complete-modal {
@@ -661,13 +684,16 @@
       </div>
     </section>
 
-    <!-- 階段三：數字油畫 -->
+    <!-- 階段三：揭開紗布畫像 -->
     <section id="paintScreen" class="screen">
       <div class="paint-layout">
         <div class="canvas-stage">
-          <canvas id="paintCanvas"></canvas>
+          <div class="gauze-wrapper" id="gauzeWrapper">
+            <img id="coloredArtImg" src="IMG_6311.png" alt="完整上色畫像" />
+            <canvas id="gauzeCanvas"></canvas>
+          </div>
           <div class="ref-overlay" id="refOverlay">
-            <img src="IMG_6311.png" alt="完成參考圖" />
+            <img src="IMG_6310.png" alt="數字油畫底圖" />
           </div>
         </div>
 
@@ -677,14 +703,16 @@
           </div>
           <div class="palette-list" id="paintPalette"></div>
 
+          <div class="reveal-progress-text" id="revealProgressText">按住滑鼠或手指拖移，揭開畫像上的紗布（0%）</div>
+
           <div class="brush-control">
-            <label for="brushSize">畫筆粗細：<span id="brushSizeVal">18</span> px</label>
-            <input type="range" id="brushSize" min="6" max="42" value="18" />
+            <label for="brushSize">揭紗範圍：<span id="brushSizeVal">34</span> px</label>
+            <input type="range" id="brushSize" min="16" max="72" value="34" />
           </div>
 
           <div class="btn-row" style="flex-direction:column;">
-            <button class="btn btn-secondary" id="toggleRefBtn">按住/切換參考圖 (IMG_6311)</button>
-            <button class="btn btn-secondary" id="undoPaintBtn">清除上色重畫</button>
+            <button class="btn btn-secondary" id="toggleRefBtn">切換查看底圖 (IMG_6310)</button>
+            <button class="btn btn-secondary" id="undoPaintBtn">重新蓋上紗布</button>
             <button class="btn btn-primary" id="finishPaintBtn">畫像完成了！</button>
           </div>
         </div>
@@ -699,7 +727,7 @@
       <p>菩薺觀終於掛上太子殿下的畫像了。</p>
       <img src="IMG_6311.png" alt="完整上色圖" />
       <div class="btn-row">
-        <button class="btn btn-secondary" id="keepPaintingBtn">繼續修改</button>
+        <button class="btn btn-secondary" id="keepPaintingBtn">繼續查看</button>
         <button class="btn btn-primary" id="restartBtn">重新遊玩</button>
       </div>
     </div>
@@ -1032,7 +1060,7 @@
     goToPaintBtn.addEventListener("click", () => {
       mixScreen.classList.remove("active");
       paintScreen.classList.add("active");
-      stageBadge.textContent = "第三幕：數字油畫上色";
+      stageBadge.textContent = "第三幕：揭開紗布畫像";
       initPaintStage();
     });
 
@@ -1043,56 +1071,87 @@
     updateMatchUI();
 
     /* ============================================================
-       第三幕：數字油畫畫布（底圖 IMG_6310.png，參考圖 IMG_6311.png）
+       第三幕：揭開紗布（底層 IMG_6311.png，上層紗布遮罩擦拭揭開）
     ============================================================ */
-    const paintCanvas = document.getElementById("paintCanvas");
-    const paintCtx = paintCanvas.getContext("2d");
+    const coloredArtImg = document.getElementById("coloredArtImg");
+    const gauzeCanvas = document.getElementById("gauzeCanvas");
+    const gauzeCtx = gauzeCanvas.getContext("2d");
     const paintPaletteEl = document.getElementById("paintPalette");
     const brushSizeInput = document.getElementById("brushSize");
     const brushSizeVal = document.getElementById("brushSizeVal");
     const refOverlay = document.getElementById("refOverlay");
+    const revealProgressText = document.getElementById("revealProgressText");
 
-    let selectedPaintIdx = 0;
-    let isPainting = false;
+    let isRevealing = false;
+    let lastRevealPos = null;
     let paintInitialized = false;
-    const baseImg = new Image();
-    baseImg.src = "IMG_6310.png";
 
-    function loadBaseImageToCanvas() {
-      const maxW = 640;
-      const maxH = 520;
-      if (baseImg.complete && baseImg.naturalWidth > 0) {
-        let w = baseImg.naturalWidth;
-        let h = baseImg.naturalHeight;
-        const scale = Math.min(maxW / w, maxH / h, 1);
-        w = Math.round(w * scale);
-        h = Math.round(h * scale);
-        paintCanvas.width = w;
-        paintCanvas.height = h;
-        paintCtx.drawImage(baseImg, 0, 0, w, h);
-      } else {
-        paintCanvas.width = 520;
-        paintCanvas.height = 460;
-        paintCtx.fillStyle = "#fff";
-        paintCtx.fillRect(0, 0, paintCanvas.width, paintCanvas.height);
-        paintCtx.fillStyle = "#8a7560";
-        paintCtx.font = "18px sans-serif";
-        paintCtx.textAlign = "center";
-        paintCtx.fillText("找不到 IMG_6310.png，請確認圖片與此 HTML 在同一個資料夾", paintCanvas.width / 2, paintCanvas.height / 2);
+    function drawGauzeLayer() {
+      const rect = coloredArtImg.getBoundingClientRect();
+      const w = Math.max(1, Math.round(rect.width || coloredArtImg.clientWidth || 480));
+      const h = Math.max(1, Math.round(rect.height || coloredArtImg.clientHeight || 480));
+      gauzeCanvas.width = w;
+      gauzeCanvas.height = h;
+
+      gauzeCtx.globalCompositeOperation = "source-over";
+      gauzeCtx.fillStyle = "#efe6d6";
+      gauzeCtx.fillRect(0, 0, w, h);
+
+      // 編織紗布細紋
+      gauzeCtx.strokeStyle = "rgba(165, 145, 118, 0.35)";
+      gauzeCtx.lineWidth = 1;
+      const step = 6;
+      for (let x = 0; x <= w; x += step) {
+        gauzeCtx.beginPath();
+        gauzeCtx.moveTo(x, 0);
+        gauzeCtx.lineTo(x, h);
+        gauzeCtx.stroke();
       }
+      for (let y = 0; y <= h; y += step) {
+        gauzeCtx.beginPath();
+        gauzeCtx.moveTo(0, y);
+        gauzeCtx.lineTo(w, y);
+        gauzeCtx.stroke();
+      }
+
+      // 紗布中央提示字
+      gauzeCtx.fillStyle = "rgba(110, 88, 73, 0.72)";
+      gauzeCtx.font = "bold 18px sans-serif";
+      gauzeCtx.textAlign = "center";
+      gauzeCtx.fillText("拖移揭開紗布", w / 2, h / 2);
+
+      updateRevealPercentage();
+    }
+
+    function updateRevealPercentage() {
+      const w = gauzeCanvas.width;
+      const h = gauzeCanvas.height;
+      if (!w || !h) return;
+      const data = gauzeCtx.getImageData(0, 0, w, h).data;
+      let transparentPixels = 0;
+      let totalSampled = 0;
+      const stride = 16; // 每 4 個像素抽樣一次提升效能
+      for (let i = 3; i < data.length; i += 4 * stride) {
+        totalSampled++;
+        if (data[i] < 128) transparentPixels++;
+      }
+      const pct = Math.min(100, Math.round((transparentPixels / Math.max(1, totalSampled)) * 100));
+      revealProgressText.textContent = `紗布已揭開：${pct}%`;
     }
 
     function initPaintStage() {
+      renderPaintPalette();
       if (!paintInitialized) {
         paintInitialized = true;
-        if (baseImg.complete) {
-          loadBaseImageToCanvas();
+        if (coloredArtImg.complete && coloredArtImg.naturalWidth > 0) {
+          drawGauzeLayer();
         } else {
-          baseImg.onload = loadBaseImageToCanvas;
-          baseImg.onerror = loadBaseImageToCanvas;
+          coloredArtImg.addEventListener("load", drawGauzeLayer, { once: true });
+          coloredArtImg.addEventListener("error", drawGauzeLayer, { once: true });
         }
+      } else {
+        drawGauzeLayer();
       }
-      renderPaintPalette();
     }
 
     function renderPaintPalette() {
@@ -1100,15 +1159,11 @@
       TARGET_COLORS.forEach((c, idx) => {
         const col = savedColors[idx] || c.rgb;
         const item = document.createElement("div");
-        item.className = "paint-swatch" + (idx === selectedPaintIdx ? " active" : "");
+        item.className = "paint-swatch";
         item.innerHTML = `
           <span class="dot" style="background:${rgbStr(col)}">${c.num}</span>
           <span>${c.name}</span>
         `;
-        item.addEventListener("click", () => {
-          selectedPaintIdx = idx;
-          renderPaintPalette();
-        });
         paintPaletteEl.appendChild(item);
       });
     }
@@ -1117,56 +1172,78 @@
       brushSizeVal.textContent = brushSizeInput.value;
     });
 
-    function getPaintPos(e) {
-      const rect = paintCanvas.getBoundingClientRect();
+    function getGauzePos(e) {
+      const rect = gauzeCanvas.getBoundingClientRect();
       const clientX = e.touches ? e.touches[0].clientX : e.clientX;
       const clientY = e.touches ? e.touches[0].clientY : e.clientY;
       return {
-        x: (clientX - rect.left) * (paintCanvas.width / rect.width),
-        y: (clientY - rect.top) * (paintCanvas.height / rect.height)
+        x: (clientX - rect.left) * (gauzeCanvas.width / rect.width),
+        y: (clientY - rect.top) * (gauzeCanvas.height / rect.height)
       };
     }
 
-    function paintDot(pos) {
-      const col = savedColors[selectedPaintIdx] || TARGET_COLORS[selectedPaintIdx].rgb;
+    function eraseGauzeSegment(fromPos, toPos) {
       const radius = Number(brushSizeInput.value) / 2;
-      paintCtx.save();
-      paintCtx.globalCompositeOperation = "multiply";
-      paintCtx.fillStyle = rgbStr(col);
-      paintCtx.beginPath();
-      paintCtx.arc(pos.x, pos.y, radius, 0, Math.PI * 2);
-      paintCtx.fill();
-      paintCtx.restore();
+      gauzeCtx.save();
+      gauzeCtx.globalCompositeOperation = "destination-out";
+      gauzeCtx.lineCap = "round";
+      gauzeCtx.lineJoin = "round";
+      gauzeCtx.lineWidth = radius * 2;
+      gauzeCtx.beginPath();
+      if (fromPos) {
+        gauzeCtx.moveTo(fromPos.x, fromPos.y);
+        gauzeCtx.lineTo(toPos.x, toPos.y);
+        gauzeCtx.stroke();
+      } else {
+        gauzeCtx.arc(toPos.x, toPos.y, radius, 0, Math.PI * 2);
+        gauzeCtx.fill();
+      }
+      gauzeCtx.restore();
+      updateRevealPercentage();
     }
 
-    paintCanvas.addEventListener("mousedown", (e) => {
-      isPainting = true;
-      paintDot(getPaintPos(e));
+    gauzeCanvas.addEventListener("mousedown", (e) => {
+      isRevealing = true;
+      const pos = getGauzePos(e);
+      eraseGauzeSegment(null, pos);
+      lastRevealPos = pos;
     });
-    paintCanvas.addEventListener("mousemove", (e) => {
-      if (!isPainting) return;
-      paintDot(getPaintPos(e));
+    gauzeCanvas.addEventListener("mousemove", (e) => {
+      if (!isRevealing) return;
+      const pos = getGauzePos(e);
+      eraseGauzeSegment(lastRevealPos, pos);
+      lastRevealPos = pos;
     });
-    window.addEventListener("mouseup", () => { isPainting = false; });
+    window.addEventListener("mouseup", () => {
+      isRevealing = false;
+      lastRevealPos = null;
+    });
 
-    paintCanvas.addEventListener("touchstart", (e) => {
+    gauzeCanvas.addEventListener("touchstart", (e) => {
       e.preventDefault();
-      isPainting = true;
-      paintDot(getPaintPos(e));
+      isRevealing = true;
+      const pos = getGauzePos(e);
+      eraseGauzeSegment(null, pos);
+      lastRevealPos = pos;
     }, { passive: false });
-    paintCanvas.addEventListener("touchmove", (e) => {
-      if (!isPainting) return;
+    gauzeCanvas.addEventListener("touchmove", (e) => {
+      if (!isRevealing) return;
       e.preventDefault();
-      paintDot(getPaintPos(e));
+      const pos = getGauzePos(e);
+      eraseGauzeSegment(lastRevealPos, pos);
+      lastRevealPos = pos;
     }, { passive: false });
-    window.addEventListener("touchend", () => { isPainting = false; });
+    window.addEventListener("touchend", () => {
+      isRevealing = false;
+      lastRevealPos = null;
+    });
 
     document.getElementById("toggleRefBtn").addEventListener("click", () => {
       refOverlay.classList.toggle("show");
     });
 
     document.getElementById("undoPaintBtn").addEventListener("click", () => {
-      loadBaseImageToCanvas();
+      drawGauzeLayer();
     });
 
     document.getElementById("finishPaintBtn").addEventListener("click", () => {
@@ -1183,3 +1260,4 @@
   </script>
 </body>
 </html>
+
