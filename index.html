@@ -439,7 +439,7 @@
       min-height: 22px;
     }
 
-    /* ================= 階段三：揭開紗布畫像 ================= */
+    /* ================= 階段三：滑動露出底色 ================= */
     .paint-layout {
       display: grid;
       grid-template-columns: 1fr 270px;
@@ -466,7 +466,7 @@
       box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.08);
     }
 
-    .gauze-wrapper {
+    .reveal-wrapper {
       position: relative;
       display: inline-flex;
       align-items: center;
@@ -475,45 +475,21 @@
       max-height: 540px;
     }
 
-    #coloredArtImg {
+    #underColorImg {
       max-width: 100%;
       max-height: 540px;
       object-fit: contain;
       display: block;
     }
 
-    #gauzeCanvas {
+    #topMaskCanvas {
       position: absolute;
       inset: 0;
       width: 100%;
       height: 100%;
-      cursor: grab;
+      cursor: pointer;
       touch-action: none;
       display: block;
-    }
-
-    #gauzeCanvas:active {
-      cursor: grabbing;
-    }
-
-    .ref-overlay {
-      position: absolute;
-      inset: 0;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      background: rgba(255, 255, 255, 0.92);
-      pointer-events: none;
-    }
-
-    .ref-overlay.show {
-      display: flex;
-    }
-
-    .ref-overlay img {
-      max-width: 100%;
-      max-height: 540px;
-      object-fit: contain;
     }
 
     .palette-list {
@@ -559,7 +535,7 @@
       font-size: 0.9rem;
     }
 
-    .reveal-progress-text {
+    .reveal-hint-text {
       font-size: 0.88rem;
       color: var(--ink-light);
       text-align: center;
@@ -684,16 +660,13 @@
       </div>
     </section>
 
-    <!-- 階段三：揭開紗布畫像 -->
+    <!-- 階段三：滑動露出底色 -->
     <section id="paintScreen" class="screen">
       <div class="paint-layout">
         <div class="canvas-stage">
-          <div class="gauze-wrapper" id="gauzeWrapper">
-            <img id="coloredArtImg" src="IMG_6311.png" alt="完整上色畫像" />
-            <canvas id="gauzeCanvas"></canvas>
-          </div>
-          <div class="ref-overlay" id="refOverlay">
-            <img src="IMG_6310.png" alt="數字油畫底圖" />
+          <div class="reveal-wrapper" id="revealWrapper">
+            <img id="underColorImg" src="IMG_6311.png" alt="底色畫像" />
+            <canvas id="topMaskCanvas"></canvas>
           </div>
         </div>
 
@@ -703,16 +676,15 @@
           </div>
           <div class="palette-list" id="paintPalette"></div>
 
-          <div class="reveal-progress-text" id="revealProgressText">按住滑鼠或手指拖移，揭開畫像上的紗布（0%）</div>
+          <div class="reveal-hint-text" id="revealHintText">滑動即可露出下方底色</div>
 
           <div class="brush-control">
-            <label for="brushSize">揭紗範圍：<span id="brushSizeVal">34</span> px</label>
-            <input type="range" id="brushSize" min="16" max="72" value="34" />
+            <label for="brushSize">滑動範圍：<span id="brushSizeVal">36</span> px</label>
+            <input type="range" id="brushSize" min="16" max="76" value="36" />
           </div>
 
           <div class="btn-row" style="flex-direction:column;">
-            <button class="btn btn-secondary" id="toggleRefBtn">切換查看底圖 (IMG_6310)</button>
-            <button class="btn btn-secondary" id="undoPaintBtn">重新蓋上紗布</button>
+            <button class="btn btn-secondary" id="undoPaintBtn">重新遮蓋</button>
             <button class="btn btn-primary" id="finishPaintBtn">畫像完成了！</button>
           </div>
         </div>
@@ -1060,7 +1032,7 @@
     goToPaintBtn.addEventListener("click", () => {
       mixScreen.classList.remove("active");
       paintScreen.classList.add("active");
-      stageBadge.textContent = "第三幕：揭開紗布畫像";
+      stageBadge.textContent = "第三幕：揭開畫像底色";
       initPaintStage();
     });
 
@@ -1071,86 +1043,75 @@
     updateMatchUI();
 
     /* ============================================================
-       第三幕：揭開紗布（底層 IMG_6311.png，上層紗布遮罩擦拭揭開）
+       第三幕：滑動直接露出底色（底層 IMG_6311.png，滑動擦開上層遮罩）
     ============================================================ */
-    const coloredArtImg = document.getElementById("coloredArtImg");
-    const gauzeCanvas = document.getElementById("gauzeCanvas");
-    const gauzeCtx = gauzeCanvas.getContext("2d");
+    const underColorImg = document.getElementById("underColorImg");
+    const topMaskCanvas = document.getElementById("topMaskCanvas");
+    const topMaskCtx = topMaskCanvas.getContext("2d");
     const paintPaletteEl = document.getElementById("paintPalette");
     const brushSizeInput = document.getElementById("brushSize");
     const brushSizeVal = document.getElementById("brushSizeVal");
-    const refOverlay = document.getElementById("refOverlay");
-    const revealProgressText = document.getElementById("revealProgressText");
+    const revealHintText = document.getElementById("revealHintText");
 
-    let isRevealing = false;
-    let lastRevealPos = null;
+    let isPointerDown = false;
+    let lastSlidePos = null;
     let paintInitialized = false;
 
-    function drawGauzeLayer() {
-      const rect = coloredArtImg.getBoundingClientRect();
-      const w = Math.max(1, Math.round(rect.width || coloredArtImg.clientWidth || 480));
-      const h = Math.max(1, Math.round(rect.height || coloredArtImg.clientHeight || 480));
-      gauzeCanvas.width = w;
-      gauzeCanvas.height = h;
+    const lineArtImg = new Image();
+    lineArtImg.src = "IMG_6310.png";
 
-      gauzeCtx.globalCompositeOperation = "source-over";
-      gauzeCtx.fillStyle = "#efe6d6";
-      gauzeCtx.fillRect(0, 0, w, h);
+    function drawTopMask() {
+      const rect = underColorImg.getBoundingClientRect();
+      const w = Math.max(1, Math.round(rect.width || underColorImg.clientWidth || 480));
+      const h = Math.max(1, Math.round(rect.height || underColorImg.clientHeight || 480));
+      topMaskCanvas.width = w;
+      topMaskCanvas.height = h;
 
-      // 編織紗布細紋
-      gauzeCtx.strokeStyle = "rgba(165, 145, 118, 0.35)";
-      gauzeCtx.lineWidth = 1;
-      const step = 6;
-      for (let x = 0; x <= w; x += step) {
-        gauzeCtx.beginPath();
-        gauzeCtx.moveTo(x, 0);
-        gauzeCtx.lineTo(x, h);
-        gauzeCtx.stroke();
-      }
-      for (let y = 0; y <= h; y += step) {
-        gauzeCtx.beginPath();
-        gauzeCtx.moveTo(0, y);
-        gauzeCtx.lineTo(w, y);
-        gauzeCtx.stroke();
+      topMaskCtx.globalCompositeOperation = "source-over";
+      topMaskCtx.fillStyle = "#f4ede0";
+      topMaskCtx.fillRect(0, 0, w, h);
+
+      if (lineArtImg.complete && lineArtImg.naturalWidth > 0) {
+        topMaskCtx.drawImage(lineArtImg, 0, 0, w, h);
       }
 
-      // 紗布中央提示字
-      gauzeCtx.fillStyle = "rgba(110, 88, 73, 0.72)";
-      gauzeCtx.font = "bold 18px sans-serif";
-      gauzeCtx.textAlign = "center";
-      gauzeCtx.fillText("拖移揭開紗布", w / 2, h / 2);
-
-      updateRevealPercentage();
+      updateRevealStatus();
     }
 
-    function updateRevealPercentage() {
-      const w = gauzeCanvas.width;
-      const h = gauzeCanvas.height;
+    function updateRevealStatus() {
+      const w = topMaskCanvas.width;
+      const h = topMaskCanvas.height;
       if (!w || !h) return;
-      const data = gauzeCtx.getImageData(0, 0, w, h).data;
-      let transparentPixels = 0;
-      let totalSampled = 0;
-      const stride = 16; // 每 4 個像素抽樣一次提升效能
+      const data = topMaskCtx.getImageData(0, 0, w, h).data;
+      let revealed = 0;
+      let sampled = 0;
+      const stride = 16;
       for (let i = 3; i < data.length; i += 4 * stride) {
-        totalSampled++;
-        if (data[i] < 128) transparentPixels++;
+        sampled++;
+        if (data[i] < 128) revealed++;
       }
-      const pct = Math.min(100, Math.round((transparentPixels / Math.max(1, totalSampled)) * 100));
-      revealProgressText.textContent = `紗布已揭開：${pct}%`;
+      const pct = Math.min(100, Math.round((revealed / Math.max(1, sampled)) * 100));
+      revealHintText.textContent = `滑動即可露出下方底色（已露出 ${pct}%）`;
     }
 
     function initPaintStage() {
       renderPaintPalette();
       if (!paintInitialized) {
         paintInitialized = true;
-        if (coloredArtImg.complete && coloredArtImg.naturalWidth > 0) {
-          drawGauzeLayer();
+        const onReady = () => drawTopMask();
+        if (underColorImg.complete && underColorImg.naturalWidth > 0) {
+          onReady();
         } else {
-          coloredArtImg.addEventListener("load", drawGauzeLayer, { once: true });
-          coloredArtImg.addEventListener("error", drawGauzeLayer, { once: true });
+          underColorImg.addEventListener("load", onReady, { once: true });
+          underColorImg.addEventListener("error", onReady, { once: true });
+        }
+        if (!lineArtImg.complete) {
+          lineArtImg.addEventListener("load", () => {
+            if (paintScreen.classList.contains("active")) drawTopMask();
+          }, { once: true });
         }
       } else {
-        drawGauzeLayer();
+        drawTopMask();
       }
     }
 
@@ -1172,78 +1133,74 @@
       brushSizeVal.textContent = brushSizeInput.value;
     });
 
-    function getGauzePos(e) {
-      const rect = gauzeCanvas.getBoundingClientRect();
+    function getSlidePos(e) {
+      const rect = topMaskCanvas.getBoundingClientRect();
       const clientX = e.touches ? e.touches[0].clientX : e.clientX;
       const clientY = e.touches ? e.touches[0].clientY : e.clientY;
       return {
-        x: (clientX - rect.left) * (gauzeCanvas.width / rect.width),
-        y: (clientY - rect.top) * (gauzeCanvas.height / rect.height)
+        x: (clientX - rect.left) * (topMaskCanvas.width / rect.width),
+        y: (clientY - rect.top) * (topMaskCanvas.height / rect.height)
       };
     }
 
-    function eraseGauzeSegment(fromPos, toPos) {
+    function revealUnderColor(fromPos, toPos) {
       const radius = Number(brushSizeInput.value) / 2;
-      gauzeCtx.save();
-      gauzeCtx.globalCompositeOperation = "destination-out";
-      gauzeCtx.lineCap = "round";
-      gauzeCtx.lineJoin = "round";
-      gauzeCtx.lineWidth = radius * 2;
-      gauzeCtx.beginPath();
+      topMaskCtx.save();
+      topMaskCtx.globalCompositeOperation = "destination-out";
+      topMaskCtx.lineCap = "round";
+      topMaskCtx.lineJoin = "round";
+      topMaskCtx.lineWidth = radius * 2;
+      topMaskCtx.beginPath();
       if (fromPos) {
-        gauzeCtx.moveTo(fromPos.x, fromPos.y);
-        gauzeCtx.lineTo(toPos.x, toPos.y);
-        gauzeCtx.stroke();
+        topMaskCtx.moveTo(fromPos.x, fromPos.y);
+        topMaskCtx.lineTo(toPos.x, toPos.y);
+        topMaskCtx.stroke();
       } else {
-        gauzeCtx.arc(toPos.x, toPos.y, radius, 0, Math.PI * 2);
-        gauzeCtx.fill();
+        topMaskCtx.arc(toPos.x, toPos.y, radius, 0, Math.PI * 2);
+        topMaskCtx.fill();
       }
-      gauzeCtx.restore();
-      updateRevealPercentage();
+      topMaskCtx.restore();
+      updateRevealStatus();
     }
 
-    gauzeCanvas.addEventListener("mousedown", (e) => {
-      isRevealing = true;
-      const pos = getGauzePos(e);
-      eraseGauzeSegment(null, pos);
-      lastRevealPos = pos;
+    topMaskCanvas.addEventListener("mousedown", (e) => {
+      isPointerDown = true;
+      const pos = getSlidePos(e);
+      revealUnderColor(null, pos);
+      lastSlidePos = pos;
     });
-    gauzeCanvas.addEventListener("mousemove", (e) => {
-      if (!isRevealing) return;
-      const pos = getGauzePos(e);
-      eraseGauzeSegment(lastRevealPos, pos);
-      lastRevealPos = pos;
+    topMaskCanvas.addEventListener("mousemove", (e) => {
+      if (!isPointerDown) return;
+      const pos = getSlidePos(e);
+      revealUnderColor(lastSlidePos, pos);
+      lastSlidePos = pos;
     });
     window.addEventListener("mouseup", () => {
-      isRevealing = false;
-      lastRevealPos = null;
+      isPointerDown = false;
+      lastSlidePos = null;
     });
 
-    gauzeCanvas.addEventListener("touchstart", (e) => {
+    topMaskCanvas.addEventListener("touchstart", (e) => {
       e.preventDefault();
-      isRevealing = true;
-      const pos = getGauzePos(e);
-      eraseGauzeSegment(null, pos);
-      lastRevealPos = pos;
+      isPointerDown = true;
+      const pos = getSlidePos(e);
+      revealUnderColor(null, pos);
+      lastSlidePos = pos;
     }, { passive: false });
-    gauzeCanvas.addEventListener("touchmove", (e) => {
-      if (!isRevealing) return;
+    topMaskCanvas.addEventListener("touchmove", (e) => {
+      if (!isPointerDown) return;
       e.preventDefault();
-      const pos = getGauzePos(e);
-      eraseGauzeSegment(lastRevealPos, pos);
-      lastRevealPos = pos;
+      const pos = getSlidePos(e);
+      revealUnderColor(lastSlidePos, pos);
+      lastSlidePos = pos;
     }, { passive: false });
     window.addEventListener("touchend", () => {
-      isRevealing = false;
-      lastRevealPos = null;
-    });
-
-    document.getElementById("toggleRefBtn").addEventListener("click", () => {
-      refOverlay.classList.toggle("show");
+      isPointerDown = false;
+      lastSlidePos = null;
     });
 
     document.getElementById("undoPaintBtn").addEventListener("click", () => {
-      drawGauzeLayer();
+      drawTopMask();
     });
 
     document.getElementById("finishPaintBtn").addEventListener("click", () => {
@@ -1260,4 +1217,3 @@
   </script>
 </body>
 </html>
-
